@@ -44,7 +44,7 @@ class Tracker():
         image_height, image_width = img.shape[:2]
         # 画面中心区域
         center_x = image_width // 2
-        center_y = (image_height // 2) - 240
+        center_y = (image_height // 2) - 120
         img_center = (center_x,center_y)
         
         detected_target = False
@@ -101,9 +101,14 @@ class Tracker():
                         vy = -dir_x * target_speed  # 左右
 
                     w = 0.0
-                    # print(f"运动方向: {'向前' if vx > 0 else '向后' if vx < 0 else '不前后'}, {'向右' if vy > 0 else '向左' if vy < 0 else '不左右'}")
-                    print("\n")
+                    # direction_x = "前" if vx > 0 else "后" if vx < 0 else "停"
+                    # direction_y = "右" if vy > 0 else "左" if vy < 0 else "中"
+                    # print(f"目标位置: ({cx}, {cy}), 误差: X={error_x:.1f}, Y={error_y:.1f}")
+                    # print(f"控制输出: VX={vx:.2f}, VY={vy:.2f}")
+                    # print(f"运动方向: {direction_x}{direction_y}")
                     v0, v1, v2 = kinematics_solver(vx, vy, w)
+                    # print(f"轮子速度: V0={v0:.1f}, V1={v1:.1f}, V2={v2:.1f}")
+                    # print("-" * 50)
                     self.serial_controller.send_command(v0, v1, v2)
                     # self.serial_controller.read_wheel_speeds()
 
@@ -134,7 +139,7 @@ def main():
     cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 720) 
     cap.set(cv2.CAP_PROP_FPS, 120)          
 
-    # 确认设置是否成功
+    # 确认设置是否成功00000
     print("Width:", cap.get(cv2.CAP_PROP_FRAME_WIDTH))
     print("Height:", cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
     print("FPS:", cap.get(cv2.CAP_PROP_FPS))

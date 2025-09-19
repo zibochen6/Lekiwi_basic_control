@@ -45,7 +45,7 @@ def add_checksum(cmd: str) -> str:
 
 
 # 需要发送的数据
-msg = add_checksum("$A 50,-50,50*")
+msg = add_checksum("$A 0,-300,0*")
 stop_ms = "$A 0,0,0*51\r\n"
 
 

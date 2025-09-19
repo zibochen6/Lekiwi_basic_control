@@ -142,33 +142,47 @@ class SerialController:
             self.speed_thread = threading.Thread(target=self._speed_monitor_loop)
             self.speed_thread.daemon = True
             self.speed_thread.start()
-    def limit_speed(self,speed, min_speed=10, max_speed=2000):
-        # 限制最大值
+    def limit_speed(self,speed, min_speed=0, max_speed=1000):
+        # 限制最大值，允许速度为0
         if speed > 0:
-            speed = max(min_speed, min(speed, max_speed))
+            speed = min(speed, max_speed)
         elif speed < 0:
-            speed = min(-min_speed, max(speed, -max_speed))
+            speed = max(speed, -max_speed)
         # speed == 0 时不处理
         return speed
 
     def send_command(self, wheel0_speed, wheel1_speed, wheel2_speed):
         """发送运动命令"""
-    
+        
+        # 记录原始输入
+        original_speeds = (wheel0_speed, wheel1_speed, wheel2_speed)
+        
+        # 应用缩放因子
         wheel0_speed = int(wheel0_speed * MOTION_MAPPING["scale_factor"])
         wheel1_speed = int(wheel1_speed * MOTION_MAPPING["scale_factor"])
         wheel2_speed = int(wheel2_speed * MOTION_MAPPING["scale_factor"])
+        
+        # 记录缩放后的速度
+        scaled_speeds = (wheel0_speed, wheel1_speed, wheel2_speed)
         
         # 限制速度范围
         wheel0_speed = self.limit_speed(wheel0_speed)
         wheel1_speed = self.limit_speed(wheel1_speed)
         wheel2_speed = self.limit_speed(wheel2_speed)
         
+        # 记录最终速度
+        final_speeds = (wheel0_speed, wheel1_speed, wheel2_speed)
+        
         cmd = f"$A {wheel0_speed},{wheel1_speed},{wheel2_speed}*"
         full_cmd = self.add_checksum(cmd)
         self.command_queue.put(full_cmd)
         
-        # if DEBUG_CONFIG['print_commands']:
-        print(f"发送命令: {full_cmd.strip()}")
+        # 调试信息
+        if DEBUG_CONFIG.get('print_commands', False):
+            print(f"速度计算: 原始{original_speeds} -> 缩放{scaled_speeds} -> 最终{final_speeds}")
+            print(f"发送命令: {full_cmd.strip()}")
+        else:
+            print(f"发送命令: {full_cmd.strip()}")
     
     def stop(self):
         """停止小车"""
@@ -235,7 +249,7 @@ def kinematics_solver(vx, vy, w):
     '''
     omega = w
     k_w = 668
-    k_v = 10000   
+    k_v = 800  
     L = 0.10
     #转换成实际轮子转速
     vx = vx * k_v
@@ -258,7 +272,7 @@ if __name__ == "__main__":
     serial_controller.start_speed_monitor()
 
     # 运动学解算示例 (vx, vy, w)
-    vx = 0.15
+    vx = 0.1
     vy = 0
     w = 0
 
@@ -270,12 +284,8 @@ if __name__ == "__main__":
         print("发送命令")
 
         # 持续打印最新轮速
-        start_t = time.time()
-        while time.time() - start_t < 10:
-            data = serial_controller.get_latest_wheel_speeds()
-            if data:
-                print(f"监控轮速: w0={data['wheel0']:.2f}, w1={data['wheel1']:.2f}, w2={data['wheel2']:.2f}")
-            time.sleep(0.1)
+        # start_t = time.time()
+        time.sleep(3)
     except KeyboardInterrupt:
         pass
     finally:
